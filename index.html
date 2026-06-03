@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محلّل المحتوى الفيروسي على تيك توك — عرض تجريبي</title>
+<meta name="description" content="أداة تحلّل فيديوهات تيك توك (الصوت + الصورة + التفاعل) لاكتشاف أنماط المحتوى الفيروسي.">
+<style>
+  :root{
+    --bg:#0b0d12; --card:#151922; --card2:#1c2230; --line:#2a3142;
+    --txt:#e8ecf4; --muted:#9aa6bd; --accent:#fe2c55; --accent2:#25f4ee;
+    --viral:#22c55e; --weak:#f59e0b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI","Tahoma",system-ui,sans-serif;background:var(--bg);color:var(--txt);line-height:1.7}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+  a{color:var(--accent2);text-decoration:none}
+
+  /* hero */
+  header{padding:64px 0 48px;text-align:center;background:
+     radial-gradient(900px 380px at 50% -10%, rgba(254,44,85,.18), transparent 60%),
+     radial-gradient(700px 360px at 80% 0%, rgba(37,244,238,.12), transparent 60%);
+     border-bottom:1px solid var(--line)}
+  .badge{display:inline-block;background:rgba(254,44,85,.14);color:#ff5c7c;border:1px solid rgba(254,44,85,.35);
+     padding:6px 14px;border-radius:999px;font-size:13px;font-weight:700;margin-bottom:20px}
+  h1{font-size:clamp(28px,5vw,46px);font-weight:800;letter-spacing:-.5px;
+     background:linear-gradient(90deg,#fff,#b9c2d6);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);font-size:clamp(15px,2.5vw,19px);max-width:620px;margin:16px auto 0}
+  .demo-note{margin-top:22px;font-size:13px;color:var(--muted);background:var(--card);
+     border:1px dashed var(--line);border-radius:12px;padding:10px 16px;display:inline-block}
+
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:40px 0}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 14px;text-align:center}
+  .stat .n{font-size:clamp(20px,4vw,30px);font-weight:800;color:#fff}
+  .stat .l{font-size:12px;color:var(--muted);margin-top:6px}
+
+  section{padding:40px 0;border-bottom:1px solid var(--line)}
+  .eyebrow{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:1px;text-transform:uppercase}
+  h2{font-size:clamp(22px,3.5vw,30px);font-weight:800;margin:8px 0 22px}
+
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .col{border-radius:18px;padding:22px;border:1px solid var(--line);background:var(--card)}
+  .col.v{border-color:rgba(34,197,94,.4);background:linear-gradient(180deg,rgba(34,197,94,.08),transparent)}
+  .col.w{border-color:rgba(245,158,11,.35);background:linear-gradient(180deg,rgba(245,158,11,.07),transparent)}
+  .tag{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:14px;padding:5px 12px;border-radius:999px}
+  .tag.v{background:rgba(34,197,94,.16);color:#4ade80}
+  .tag.w{background:rgba(245,158,11,.16);color:#fbbf24}
+  .rate{font-size:34px;font-weight:800;margin:14px 0 4px}
+  .rate.v{color:var(--viral)} .rate.w{color:var(--weak)}
+  .rate-l{font-size:12px;color:var(--muted);margin-bottom:14px}
+  .col h4{font-size:13px;color:var(--muted);margin:16px 0 6px;font-weight:700}
+  .quote{background:var(--card2);border-right:3px solid var(--line);padding:10px 14px;border-radius:8px;font-size:15px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .chip{background:var(--card2);border:1px solid var(--line);color:#cdd6e8;font-size:13px;padding:5px 11px;border-radius:8px}
+  .chip.good{border-color:rgba(34,197,94,.4);color:#86efac}
+  .chip.bad{border-color:rgba(245,158,11,.4);color:#fcd34d}
+
+  table{width:100%;border-collapse:collapse;margin-top:8px;background:var(--card);border-radius:14px;overflow:hidden}
+  th,td{padding:13px 16px;text-align:right;border-bottom:1px solid var(--line);font-size:15px}
+  th{background:var(--card2);color:var(--muted);font-weight:700;font-size:13px}
+  tr:last-child td{border-bottom:none}
+
+  .recs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .rec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .rec .ico{font-size:22px}
+  .rec h3{font-size:16px;margin:8px 0 8px}
+  .rec p{color:var(--muted);font-size:14px}
+
+  .pipe{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+  .step{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);
+     border-radius:12px;padding:10px 16px;font-size:14px}
+  .step .d{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800}
+
+  footer{padding:46px 0 60px;text-align:center;color:var(--muted);font-size:14px}
+  .tech{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0}
+  .tech span{background:var(--card);border:1px solid var(--line);padding:5px 12px;border-radius:8px;font-size:12px;color:#cdd6e8}
+
+  @media(max-width:680px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .cmp,.recs{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="badge">⚡ عرض تجريبي · بيانات حقيقية من تشغيل فعلي</div>
+    <h1>محلّل المحتوى الفيروسي على تيك توك</h1>
+    <p class="sub">بدل التخمين حول ما يجعل المحتوى ينتشر — نحلّل الفيديوهات الحقيقية (الصوت + الصورة + التفاعل) بالذكاء الاصطناعي، ونكشف الأنماط المشتركة بين الفيروسي والضعيف.</p>
+    <div class="demo-note">📌 هذه الصفحة تعرض نتيجة تشغيل حقيقي على نيتش <b>#cooking</b>. النسخة الكاملة تعمل على أي نيتش تختاره.</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="stats">
+    <div class="stat"><div class="n">3</div><div class="l">فيديوهات حُلّلت</div></div>
+    <div class="stat"><div class="n">#cooking</div><div class="l">النيتش</div></div>
+    <div class="stat"><div class="n">2.1M</div><div class="l">أعلى مشاهدات</div></div>
+    <div class="stat"><div class="n">5</div><div class="l">مراحل آلية</div></div>
+  </div>
+
+  <!-- HOOKS / COMPARISON -->
+  <section>
+    <div class="eyebrow">المقارنة الأساسية</div>
+    <h2>الفيديو الفيروسي مقابل الضعيف</h2>
+    <div class="cmp">
+      <div class="col v">
+        <span class="tag v">🔥 فيروسي</span>
+        <div class="rate v">12.72%</div>
+        <div class="rate-l">معدّل التفاعل</div>
+        <h4>الـ Hook (أول 3 ثوانٍ)</h4>
+        <div class="quote">افتتاحية إيقاعية قصيرة بأصوات وأرقام متكررة تثير الفضول فورًا.</div>
+        <h4>لماذا نجح؟</h4>
+        <div class="quote">وضوح + إيقاع + فضول. الطبق جذّاب (برجر دجاج مقرمش) والهاشتاقات محددة.</div>
+      </div>
+      <div class="col w">
+        <span class="tag w">📉 ضعيف</span>
+        <div class="rate w">4.56%</div>
+        <div class="rate-l">معدّل التفاعل</div>
+        <h4>الـ Hook (أول 3 ثوانٍ)</h4>
+        <div class="quote">افتتاحية مشوّشة بلا رسالة واضحة، لا تحفّز الفضول.</div>
+        <h4>لماذا ضعف؟</h4>
+        <div class="quote">هاشتاقات عامة جدًا، وطبق أقل إثارة (بطاطس)، وغياب عنصر مميز.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HASHTAGS -->
+  <section>
+    <div class="eyebrow">الكلمات والهاشتاقات</div>
+    <h2>ما الذي يتكرر في الفيروسي؟</h2>
+    <h4 style="color:#86efac;font-weight:700">✅ هاشتاقات الفيروسي (محددة + حسّية)</h4>
+    <div class="chips">
+      <span class="chip good">#crispychicken</span>
+      <span class="chip good">#chickenburger</span>
+      <span class="chip good">#caesarsalad</span>
+      <span class="chip good">#burger</span>
+      <span class="chip good">#chicken</span>
+    </div>
+    <h4 style="color:#fcd34d;font-weight:700;margin-top:18px">⚠️ هاشتاقات الضعيف (عامة جدًا)</h4>
+    <div class="chips">
+      <span class="chip bad">#foodtok</span>
+      <span class="chip bad">#easyrecipe</span>
+      <span class="chip bad">#potato</span>
+      <span class="chip bad">#crispyfries</span>
+    </div>
+    <p style="color:var(--muted);margin-top:16px;font-size:15px">الصيغة الفائزة: <b style="color:#fff">هاشتاق محدد للطبق + هاشتاق عام شائع + هاشتاق وصفي حسّي</b> — 4 إلى 6 هاشتاقات متنوعة.</p>
+  </section>
+
+  <!-- VISUAL PATTERNS -->
+  <section>
+    <div class="eyebrow">الأنماط البصرية (Computer Vision)</div>
+    <h2>ماذا يظهر في الفيديو نفسه؟</h2>
+    <table>
+      <tr><th>العنصر</th><th>🔥 الفيروسي</th><th>📉 الضعيف</th></tr>
+      <tr><td>نوع المشهد</td><td>مطبخ</td><td>مطبخ</td></tr>
+      <tr><td>سرعة المونتاج</td><td>متوسطة</td><td>متوسطة</td></tr>
+      <tr><td>وجود وجه بشري</td><td>لا — التركيز على الطعام</td><td>لا — التركيز على الطعام</td></tr>
+    </table>
+    <p style="color:var(--muted);margin-top:14px;font-size:15px">التشابه البصري الكبير يكشف أن الفارق ليس في الأسلوب — بل في <b style="color:#fff">قوة الـ Hook وجاذبية الطبق والهاشتاقات</b>.</p>
+  </section>
+
+  <!-- RECOMMENDATIONS -->
+  <section>
+    <div class="eyebrow">التوصيات</div>
+    <h2>ماذا تفعل في فيديوك القادم؟</h2>
+    <div class="recs">
+      <div class="rec"><div class="ico">🎯</div><h3>Hook صوتي واضح وإيقاعي</h3><p>ابدأ بأول 3 ثوانٍ بعنصر صوتي مميز يثير الفضول — وتجنّب التشويش وخلط اللغات.</p></div>
+      <div class="rec"><div class="ico">🍔</div><h3>اختر طبقًا جذّابًا</h3><p>المحتوى المرغوب (برجر/دجاج مقرمش) يتفوّق على العادي. أضف عنصرًا مميزًا واحدًا.</p></div>
+      <div class="rec"><div class="ico">#️⃣</div><h3>هاشتاقات محددة لا عامة</h3><p>استخدم #crispychickenburger بدل #foodtok. الخصوصية تتفوّق على العمومية.</p></div>
+      <div class="rec"><div class="ico">🎬</div><h3>ركّز على الطعام لا الوجه</h3><p>إضاءة جيدة وزوايا قريبة وأصوات الطبخ — الطبق هو البطل.</p></div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section style="border-bottom:none">
+    <div class="eyebrow">كيف تعمل</div>
+    <h2>خط أنابيب من 5 مراحل آلية</h2>
+    <div class="pipe">
+      <div class="step"><span class="d">1</span> جمع البيانات</div>
+      <div class="step"><span class="d">2</span> تنزيل الفيديوهات</div>
+      <div class="step"><span class="d">3</span> استخراج (صوت + رؤية)</div>
+      <div class="step"><span class="d">4</span> دمج وتصنيف</div>
+      <div class="step"><span class="d">5</span> تحليل وتقرير</div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="tech">
+      <span>Python</span><span>Apify</span><span>yt-dlp</span><span>Whisper</span>
+      <span>Computer Vision</span><span>Claude AI</span><span>ffmpeg</span>
+    </div>
+    <p>عرض تجريبي · المحتوى الفيروسي ليس عشوائيًا — إنه نمط يمكن قياسه.</p>
+  </div>
+</footer>
+
+</body>
+</html>
